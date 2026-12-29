@@ -1,8 +1,30 @@
-# Credit line increases | What does one clean month miss?
+# Credit Line Increase Analysis
 
-A card portfolio team is considering a 5% increase for moderately used accounts and 10% for heavily used accounts. The proposed screen checks September repayment status. How much does it miss by ignoring the previous five months?
+**Should a card issuer offer a higher limit based on one month of repayment history?**
 
-**Review the 1,578 accounts with earlier delays separately.** They represent 16.6% of the original shortlist and 31.4% of its observed defaults. The difference persists within both utilization bands.
+A September screen selected 9,506 accounts for a credit line increase. Looking back five more months revealed a small group with a disproportionate share of defaults. Accounts with an earlier delay made up **16.6% of the shortlist** and accounted for **31.4% of its next-month defaults**.
+
+[Download the project](https://github.com/kamaal099/credit-line-increase-analysis/archive/refs/heads/main.zip) · [Inspect the SQL](sql/portfolio.sql) · [View the results](reports/segments.csv) · [Get the workbook](reports/review.xlsx)
+
+![Dashboard showing next-month default rates by utilization and prior delay history](reports/preview.png)
+
+## The decision
+
+The proposed policy offers a 5% increase to accounts using more than 30% and up to 60% of their limit, and 10% to those using more than 60% and up to 100%. Both groups must have a September repayment status of zero.
+
+**I would send accounts with an earlier delay for individual review.** This keeps 88.8% of the proposed credit in the initial offer pool. If review capacity is limited, start with the 997 high-use accounts. They represent NT$8.47 million of the NT$11.39 million awaiting review.
+
+| Policy comparison | Accounts | Next-month defaults | Default rate | Proposed increase |
+|:---|---:|---:|---:|---:|
+| September screen | 9,506 | 1,269 | 13.35% | NT$101,853,500 |
+| No delays in the prior five months | 7,928 | 871 | 10.99% | NT$90,464,000 |
+| Sent for review | 1,578 | 398 | 25.22% | NT$11,389,500 |
+
+The last two rows partition the September shortlist. Of the 1,578 accounts sent for review, 1,180 did not default the following month. A blanket exclusion would also affect those customers.
+
+## Does heavier use explain the difference?
+
+The gap persists when comparing accounts within the same utilization band. It is widest among moderate users, where the observed default rate more than triples.
 
 | September utilization | No earlier delay | Earlier delay |
 |---|---:|---:|
@@ -11,21 +33,19 @@ A card portfolio team is considering a 5% increase for moderately used accounts 
 
 Each cell shows next-month defaults divided by accounts. The sample covers Taiwan in 2005. Across all 30,000 accounts, 6,636 defaulted (22.12%).
 
-## The trade-off
+## What a pilot would need to establish
 
-| Screen | Accounts | Historical default rate | Proposed extra limits (NT$) |
-|---|---:|---:|---:|
-| September only | 9,506 | 13.35% | 101,853,500 |
-| Also require no earlier delay | 7,928 | 10.99% | 90,464,000 |
-| Set aside for review | 1,578 | 25.22% | 11,389,500 |
+The 2.36 percentage point drop comes from changing which accounts enter the pool. The dataset records no offers, acceptances or incremental borrowing. It cannot establish how many defaults a policy would prevent or how much money it would save.
 
-The additional check retains 88.8% of proposed credit. Of the accounts set aside, 1,180 did not default the following month. A blanket exclusion could turn away valuable customers. If review capacity is limited, start with the 997 high-use accounts. They account for NT$8.47 million of the NT$11.39 million under review.
+Before using this rule, repeat the analysis on recent cohorts and check affordability and fairness. Among eligible customers, randomly assign an offer or a holdout. Track incremental balances, arrears, charge-offs and net interest after funding costs over the same follow-up period.
 
-**The 2.36 percentage point gap reflects a change in membership.** The file has no record of which increases were offered or accepted. It cannot establish avoided defaults, savings, or profit. Before adoption, validate on recent cohorts, assess affordability and fairness, then compare eligible pilot accounts with a randomized holdout. Track incremental balances, arrears, charge-offs and net interest after funding costs.
+## Explore the dashboard without Excel
 
-## Open without Excel
+Extract the ZIP and open [reports/index.html](reports/index.html) in a browser. Both sliders work offline. Try raising the high-use offer from 10% to 11%. The amount set aside rises from NT$11,389,500 to NT$12,236,100. Historical default rates stay fixed because changing the offer size leaves the same accounts in each group.
 
-Download and extract the project. Double-click [reports/index.html](reports/index.html) in a browser with JavaScript enabled. Both offer sliders work offline. GitHub's file viewer shows the HTML source. The [workbook](reports/review.xlsx) is optional. Change the two blue cells in LibreOffice Calc or Excel. The [segment table](reports/segments.csv) contains the underlying totals.
+The [workbook](reports/review.xlsx) provides the same comparison in Excel or LibreOffice Calc. Edit the two blue cells to change offer sizes.
+
+## Reproduce the analysis
 
 To regenerate the HTML and CSV from the project directory, use Python 3.9 or newer with SQLite. No pip packages or database server are needed.
 
@@ -34,9 +54,9 @@ python run.py
 python -m unittest -v
 ```
 
-On Windows, use py in place of python if needed. The workbook is a separate formula-based snapshot of the included dataset. The tests check its saved results. The pipeline leaves it unchanged.
+On Windows, use py in place of python if needed. The workbook is a separate formula-based snapshot of the included dataset. The [eight tests](test_project.py) cover source integrity, numeric parsing, portfolio totals, scenario totals, cutoff values, outcome independence, invalid inputs and workbook results. The pipeline leaves it unchanged.
 
-## Audit the rules
+## How the screen works
 
 [SQL views](sql/portfolio.sql) run in memory. The loader handles scientific notation, validates the header and renames default.payment.next.month to outcome. Duplicate IDs, missing fields, nonpositive limits and invalid targets fail the build.
 
